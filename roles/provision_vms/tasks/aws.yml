@@ -1,0 +1,66 @@
+---
+- name: Create AWS security group
+  amazon.aws.ec2_security_group:
+    name: "{{ aws_security_group }}"
+    description: "Security group for {{ project_name }}"
+    region: "{{ aws_region }}"
+    rules:
+      - proto: tcp
+        ports: 22
+        cidr_ip: 0.0.0.0/0
+      - proto: tcp
+        ports: 80
+        cidr_ip: 0.0.0.0/0
+      - proto: tcp
+        ports: "{{ flask_port }}"
+        cidr_ip: 0.0.0.0/0
+      - proto: tcp
+        ports: "{{ mysql_port }}"
+        cidr_ip: 10.0.0.0/8
+    rules_egress:
+      - proto: all
+        cidr_ip: 0.0.0.0/0
+    state: present
+
+- name: Provision EC2 web instances
+  amazon.aws.ec2_instance:
+    name: "{{ project_name }}-web-{{ '%02d' | format(item) }}"
+    instance_type: "{{ aws_instance_type_web }}"
+    image_id: "{{ aws_ami }}"
+    key_name: "{{ aws_key_name }}"
+    security_groups: ["{{ aws_security_group }}"]
+    region: "{{ aws_region }}"
+    wait: true
+    tags:
+      Project: "{{ project_name }}"
+      ansible_role: web_servers
+    state: present
+  loop: "{{ range(1, aws_web_count + 1) | list }}"
+
+- name: Provision EC2 load balancer instance
+  amazon.aws.ec2_instance:
+    name: "{{ project_name }}-lb-01"
+    instance_type: "{{ aws_instance_type_lb }}"
+    image_id: "{{ aws_ami }}"
+    key_name: "{{ aws_key_name }}"
+    security_groups: ["{{ aws_security_group }}"]
+    region: "{{ aws_region }}"
+    wait: true
+    tags:
+      Project: "{{ project_name }}"
+      ansible_role: load_balancer
+    state: present
+
+- name: Provision EC2 database instance
+  amazon.aws.ec2_instance:
+    name: "{{ project_name }}-db-01"
+    instance_type: "{{ aws_instance_type_db }}"
+    image_id: "{{ aws_ami }}"
+    key_name: "{{ aws_key_name }}"
+    security_groups: ["{{ aws_security_group }}"]
+    region: "{{ aws_region }}"
+    wait: true
+    tags:
+      Project: "{{ project_name }}"
+      ansible_role: database_servers
+    state: present

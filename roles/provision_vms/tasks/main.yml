@@ -1,0 +1,9 @@
+---
+- name: Provision VMs according to cloud provider
+  ansible.builtin.include_tasks: "{{ cloud_provider }}.yml"
+  when: cloud_provider != 'local'
+
+- name: Local mode — no cloud provisioning
+  ansible.builtin.debug:
+    msg: "cloud_provider=local : utiliser inventory/hosts.yml (Vagrant/lab local)"
+  when: cloud_provider == 'local'

@@ -1,0 +1,11 @@
+---
+base_packages:
+  - git
+  - python3
+  - python3-pip
+  - firewalld
+
+firewall_ports:
+  - 22
+  - 80
+  - 5000

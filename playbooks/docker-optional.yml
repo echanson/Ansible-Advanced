@@ -1,0 +1,37 @@
+---
+# Optional — Docker containerization (not required for the exercise)
+- name: Deploy Flask application in Docker container
+  hosts: web_servers
+  become: true
+  tasks:
+    - name: Install Docker
+      ansible.builtin.package:
+        name:
+          - docker
+          - python3-docker
+        state: present
+
+    - name: Start Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Build Docker image
+      community.docker.docker_image:
+        name: "{{ app_name }}"
+        build:
+          path: "{{ app_root }}"
+        source: build
+        state: present
+
+    - name: Start Flask container
+      community.docker.docker_container:
+        name: "{{ app_name }}"
+        image: "{{ app_name }}"
+        state: started
+        restart_policy: always
+        published_ports:
+          - "{{ flask_port }}:5000"
+        env:
+          SECRET_KEY: "{{ flask_secret_key }}"

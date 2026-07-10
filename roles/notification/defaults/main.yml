@@ -1,0 +1,10 @@
+---
+notification_subject: "Deployment of {{ project_name }} completed"
+notification_body: |
+  Deployment of application {{ app_name }} is complete.
+
+  Web servers: {{ groups['web_servers'] | default([]) | join(', ') }}
+  Load balancer: {{ groups['load_balancer'] | default([]) | join(', ') }}
+  Database: {{ groups['database_servers'] | default([]) | join(', ') }}
+
+  Access URL: http://{{ hostvars[groups['load_balancer'][0]]['ansible_host'] | default('lb01') }}

@@ -1,0 +1,14 @@
+---
+# Copy this file to vault.yml if needed (exercise: leave in plain text)
+
+vault_mysql_root_password: "CHANGEME_root_password"
+vault_mysql_app_password: "CHANGEME_app_password"
+vault_flask_secret_key: "CHANGEME_flask_secret_key"
+vault_smtp_password: "CHANGEME_smtp_password"
+vault_git_token: ""
+
+mysql_root_password: "{{ vault_mysql_root_password }}"
+mysql_password: "{{ vault_mysql_app_password }}"
+flask_secret_key: "{{ vault_flask_secret_key }}"
+smtp_password: "{{ vault_smtp_password }}"
+git_token: "{{ vault_git_token }}"

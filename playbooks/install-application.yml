@@ -1,0 +1,12 @@
+---
+- name: Install Application — MySQL
+  hosts: database_servers
+  become: true
+  roles:
+    - mysql
+
+- name: Install Application — Flask
+  hosts: web_servers
+  become: true
+  roles:
+    - flask_app

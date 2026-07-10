@@ -1,0 +1,46 @@
+---
+# =============================================================================
+# Microsoft Azure variables — Free Tier
+# Playbook: clouds/azure/main.yml
+# Inventory: inventory/azure_rm.yml
+#
+# Credentials (one of the following):
+#   az login
+#   or environment variables:
+#     AZURE_SUBSCRIPTION_ID, AZURE_CLIENT_ID, AZURE_SECRET, AZURE_TENANT_ID
+#
+# Before first deployment:
+#   1. Generate an SSH key: ssh-keygen -t rsa -b 4096
+#   2. Replace azure_subscription_id if needed
+#   3. Verify Free Tier B1s quotas in your subscription
+# =============================================================================
+
+# ── Subscription and resource group ─────────────────────────────────────────
+azure_subscription_id: CHANGEME-subscription-id
+azure_resource_group: flask-webapp-rg
+azure_location: westeurope
+
+# ── Network ─────────────────────────────────────────────────────────────────
+azure_vnet_name: "{{ project_name }}-vnet"
+azure_vnet_cidr: 10.0.0.0/16
+azure_subnet_name: "{{ project_name }}-subnet"
+azure_subnet_cidr: 10.0.1.0/24
+azure_nsg_name: "{{ project_name }}-nsg"
+
+# ── Free Tier VMs ──────────────────────────────────────────────────────────
+azure_vm_size: Standard_B1s
+azure_vm_size_db: Standard_B1s
+azure_admin_username: azureuser
+azure_ssh_public_key_path: "{{ lookup('env', 'HOME') }}/.ssh/id_rsa.pub"
+
+# ── Rocky Linux 8 image ────────────────────────────────────────────────────
+azure_image_publisher: erockyenterprisesoftwarefoundationinc
+azure_image_offer: Rocky
+azure_image_sku: 8-base
+azure_image_version: latest
+
+# ── Tags (used by azure_rm.yml dynamic inventory) ────────────────
+azure_tag_project: "{{ project_name }}"
+azure_tag_role_web: web_servers
+azure_tag_role_lb: load_balancer
+azure_tag_role_db: database_servers

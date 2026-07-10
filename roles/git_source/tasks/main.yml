@@ -1,0 +1,24 @@
+---
+- name: Clone GitHub repository
+  ansible.builtin.git:
+    repo: "{{ app_git_repo }}"
+    dest: "{{ app_git_dest }}"
+    version: "{{ app_git_version }}"
+    force: "{{ app_git_force | bool }}"
+  environment:
+    GIT_TERMINAL_PROMPT: "0"
+  notify: Fix application permissions
+
+- name: Check if requirements.txt already exists
+  ansible.builtin.stat:
+    path: "{{ app_root }}/requirements.txt"
+  register: requirements_stat
+
+- name: Deploy minimal requirements.txt if missing from repository
+  ansible.builtin.copy:
+    src: requirements.txt
+    dest: "{{ app_root }}/requirements.txt"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0644"
+  when: not requirements_stat.stat.exists

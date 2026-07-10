@@ -1,0 +1,19 @@
+---
+# AWS EC2 dynamic inventory
+# VMs provisioned by the provision_vms role are tagged with ansible_role
+
+plugin: amazon.aws.aws_ec2
+regions:
+  - "{{ aws_region | default('eu-west-1') }}"
+filters:
+  tag:Project: "{{ project_name | default('flask-webapp') }}"
+  instance-state-name: running
+keyed_groups:
+  - key: tags.ansible_role
+    prefix: ""
+    separator: ""
+hostnames:
+  - private-ip-address
+compose:
+  ansible_host: public_ip_address | default(private_ip_address)
+  ansible_user: "{{ aws_ansible_user | default('ec2-user') }}"

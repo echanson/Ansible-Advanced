@@ -1,0 +1,101 @@
+---
+# =============================================================================
+# Google Cloud — full distributed Flask pipeline
+# Usage:
+#   ansible-playbook clouds/gcp/main.yml -i inventory/gcp_compute.yml
+# Prerequisites: GOOGLE_APPLICATION_CREDENTIALS or gcloud auth application-default login
+# =============================================================================
+
+- name: "[GCP] Verify project and credentials"
+  hosts: localhost
+  gather_facts: false
+  tags: [gcp, provision]
+  vars:
+    cloud_provider: gcp
+  tasks:
+    - name: Verify gcp_project_id is defined
+      ansible.builtin.assert:
+        that:
+          - gcp_project_id is defined
+          - gcp_project_id != 'your-gcp-project'
+        fail_msg: "Set gcp_project_id in inventory/group_vars/all/gcp.yml"
+
+    - name: Display target GCP project
+      ansible.builtin.debug:
+        msg: "GCP deployment project {{ gcp_project_id }} zone {{ gcp_zone }}"
+
+- name: "[GCP] Layer 7 — Deploy Servers (Compute Engine)"
+  hosts: localhost
+  gather_facts: false
+  tags: [gcp, deploy_servers, provision]
+  vars:
+    cloud_provider: gcp
+  roles:
+    - role: provision_vms
+
+- name: "[GCP] Open firewall rules (HTTP, SSH, Flask)"
+  hosts: localhost
+  gather_facts: false
+  tags: [gcp, deploy_servers, provision]
+  tasks:
+    - name: Allow SSH
+      google.cloud.gcp_compute_firewall:
+        name: "{{ project_name }}-allow-ssh"
+        project: "{{ gcp_project_id }}"
+        allowed:
+          - ip_protocol: tcp
+            ports: ["22"]
+        source_ranges: ["0.0.0.0/0"]
+        target_tags: ["{{ project_name }}"]
+        state: present
+
+    - name: Allow HTTP (load balancer)
+      google.cloud.gcp_compute_firewall:
+        name: "{{ project_name }}-allow-http"
+        project: "{{ gcp_project_id }}"
+        allowed:
+          - ip_protocol: tcp
+            ports: ["80"]
+        source_ranges: ["0.0.0.0/0"]
+        target_tags: ["{{ project_name }}"]
+        state: present
+
+    - name: Allow Flask (backends)
+      google.cloud.gcp_compute_firewall:
+        name: "{{ project_name }}-allow-flask"
+        project: "{{ gcp_project_id }}"
+        allowed:
+          - ip_protocol: tcp
+            ports: ["{{ flask_port | string }}"]
+        source_ranges: ["10.0.0.0/8"]
+        target_tags: ["{{ project_name }}"]
+        state: present
+
+- name: "[GCP] Refresh dynamic inventory Compute"
+  hosts: localhost
+  gather_facts: false
+  tags: [gcp, deploy_servers, provision]
+  tasks:
+    - name: Reload gcp_compute inventory
+      ansible.builtin.meta: refresh_inventory
+
+- name: "[GCP] Wait for SSH availability on instances"
+  hosts: web_servers:load_balancer:database_servers
+  gather_facts: false
+  tags: [gcp, deploy_servers, provision]
+  vars:
+    ansible_user: "{{ gcp_ssh_user | default('ec2-user') }}"
+  tasks:
+    - name: Wait for SSH port
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host }}"
+        port: 22
+        delay: 15
+        timeout: 360
+        state: started
+
+    - name: Gather facts
+      ansible.builtin.setup:
+
+- name: "[GCP] Shared application layers"
+  ansible.builtin.import_playbook: ../common/application-plays.yml

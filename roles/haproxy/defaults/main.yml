@@ -1,0 +1,4 @@
+---
+lb_type: haproxy
+lb_config_path: /etc/haproxy/haproxy.cfg
+lb_health_check_path: /health

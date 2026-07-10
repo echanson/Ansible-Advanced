@@ -1,0 +1,13 @@
+---
+- name: Install Flask system packages
+  ansible.builtin.package:
+    name: "{{ system_packages }}"
+    state: present
+
+- name: Deploy Flask configuration file (.env)
+  ansible.builtin.template:
+    src: flask.env.j2
+    dest: "{{ app_root }}/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0640"

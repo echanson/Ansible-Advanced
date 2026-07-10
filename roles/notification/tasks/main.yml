@@ -1,0 +1,20 @@
+---
+- name: Send notification email
+  community.general.mail:
+    host: "{{ smtp_host }}"
+    port: "{{ smtp_port }}"
+    secure: starttls
+    username: "{{ smtp_username | default(omit) }}"
+    password: "{{ smtp_password | default(omit) }}"
+    from: "{{ smtp_sender }}"
+    to: "{{ smtp_recipients }}"
+    subject: "{{ notification_subject }}"
+    body: "{{ notification_body }}"
+  when:
+    - notification_enabled | bool
+    - smtp_host is defined
+
+- name: Notification disabled or SMTP not configured
+  ansible.builtin.debug:
+    msg: "Notification email skipped (notification_enabled={{ notification_enabled }}, smtp_host={{ smtp_host | default('not set') }})"
+  when: not (notification_enabled | bool) or smtp_host is not defined

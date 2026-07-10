@@ -1,0 +1,59 @@
+---
+# Shared application layers (after cloud provisioning)
+# Deploy Servers (common) → Dependencies → Application → Git → Services → LB → Email
+
+    - name: "Layer 7 — Base server configuration"
+        hosts: all:!localhost
+        become: true
+        tags: [deploy_servers, common]
+        roles:
+            - common
+
+    - name: "Layer 6 — Install Dependencies (Python × 3)"
+        hosts: web_servers
+        become: true
+        tags: [install_dependencies]
+        roles:
+            - dependencies
+
+    - name: "Layer 5 — Install Application (MySQL)"
+        hosts: database_servers
+        become: true
+        tags: [install_application, mysql]
+        roles:
+            - mysql
+
+    - name: "Layer 5 — Install Application (Flask)"
+        hosts: web_servers
+        become: true
+        tags: [install_application, flask]
+        roles:
+            - flask_app
+
+    - name: "Layer 4 — Download App Source Code (GitHub)"
+        hosts: web_servers
+        become: true
+        tags: [download_source]
+        roles:
+            - git_source
+
+    - name: "Layer 3 — Run Services (3 Flask instances)"
+        hosts: web_servers
+        become: true
+        tags: [run_services]
+        roles:
+            - services
+
+    - name: "Layer 2 — Configure Load Balancing (HTTP)"
+        hosts: load_balancer
+        become: true
+        tags: [load_balancing]
+        roles:
+            - haproxy
+
+    - name: "Layer 1 — Notification Email"
+        hosts: localhost
+        gather_facts: false
+        tags: [notification]
+        roles:
+            - notification

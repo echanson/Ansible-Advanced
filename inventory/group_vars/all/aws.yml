@@ -1,0 +1,45 @@
+---
+# =============================================================================
+# AWS variables — Free Tier
+# Playbook: clouds/aws/main.yml
+# Inventory: inventory/aws_ec2.yml
+#
+# Credentials (environment variables — DO NOT put in this file):
+#   AWS_ACCESS_KEY_ID
+#   AWS_SECRET_ACCESS_KEY
+#   AWS_DEFAULT_REGION  (optional, otherwise use aws_region below)
+#
+# Before first deployment:
+#   1. Create an EC2 key pair named like aws_key_name
+#   2. Verify Rocky Linux 8 AMI for your region:
+#      aws ec2 describe-images --owners 303806044224 \
+#        --filters "Name=name,Values=Rocky-8-EC2-Base-*" \
+#        --query 'Images | sort_by(@, &CreationDate) | [-1].ImageId' \
+#        --region eu-west-1
+# =============================================================================
+
+# ── Region and network ───────────────────────────────────────────────────────
+aws_region: eu-west-1
+aws_subnet_id: ""              # leave empty for default VPC
+aws_security_group: flask-webapp-sg
+
+# ── EC2 SSH key (must exist in the region before running the playbook) ─────────────
+aws_key_name: my-ansible-key
+
+# ── Rocky Linux 8 AMI — eu-west-1 (verify before deployment) ─────────────
+aws_ami: ami-xxxxxxxxxxxxx
+
+# ── Free Tier instance types ────────────────────────────────────────────
+aws_instance_type_web: t3.micro
+aws_instance_type_lb: t3.micro
+aws_instance_type_db: t3.micro
+aws_web_count: "{{ web_server_count }}"
+
+# ── SSH connection (aws_ec2.yml dynamic inventory) ───────────────────────
+aws_ansible_user: ec2-user
+
+# ── EC2 tags (used by dynamic inventory) ─────────────────────────
+aws_tag_project: "{{ project_name }}"
+aws_tag_role_web: web_servers
+aws_tag_role_lb: load_balancer
+aws_tag_role_db: database_servers

@@ -1,0 +1,49 @@
+---
+# =============================================================================
+# Google Cloud variables — Free Tier
+# Playbook: clouds/gcp/main.yml
+# Inventory: inventory/gcp_compute.yml
+#
+# Credentials (one of the following):
+#   export GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
+#   gcloud auth application-default login
+#
+# Before first deployment:
+#   1. Create a GCP project and enable Compute Engine API
+#   2. Replace gcp_project_id below
+#   3. Create a service account with roles: Compute Admin, Service Account User
+# =============================================================================
+
+# ── Project and zone ───────────────────────────────────────────────────────────
+gcp_project_id: CHANGEME-gcp-project-id
+gcp_zone: europe-west1-b
+gcp_region: europe-west1
+
+# ── Network ─────────────────────────────────────────────────────────────────
+gcp_network: default
+gcp_subnetwork: ""             # leave empty for default network
+
+# ── Free Tier machine types (e2-micro) ─────────────────────────────────
+gcp_machine_type: e2-micro
+gcp_machine_type_db: e2-small  # slightly larger DB instance
+
+# ── Rocky Linux 8 image ────────────────────────────────────────────────────
+gcp_image_project: rocky-linux-cloud
+gcp_image_family: rocky-linux-8
+
+# ── SSH connection ──────────────────────────────────────────────────────────
+# Rocky GCP image usually uses the current user or 'ansible'
+gcp_ssh_user: ansible
+gcp_ssh_public_key_path: "{{ lookup('env', 'HOME') }}/.ssh/id_rsa.pub"
+
+# ── Labels (used by gcp_compute.yml dynamic inventory) ───────────
+gcp_label_project: "{{ project_name }}"
+gcp_label_role_web: web_servers
+gcp_label_role_lb: load_balancer
+gcp_label_role_db: database_servers
+
+# ── Firewall (names created by clouds/gcp/main.yml) ──────────────────────────
+gcp_firewall_ssh: "{{ project_name }}-allow-ssh"
+gcp_firewall_http: "{{ project_name }}-allow-http"
+gcp_firewall_flask: "{{ project_name }}-allow-flask"
+gcp_firewall_target_tag: "{{ project_name }}"

@@ -1,0 +1,6 @@
+---
+- name: Run Services
+  hosts: web_servers
+  become: true
+  roles:
+    - services

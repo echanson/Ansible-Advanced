@@ -1,0 +1,6 @@
+---
+- name: Install Dependencies
+  hosts: web_servers
+  become: true
+  roles:
+    - dependencies

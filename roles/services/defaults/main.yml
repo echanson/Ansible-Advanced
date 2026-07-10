@@ -1,0 +1,6 @@
+---
+service_name: flask-webapp
+service_unit: flask-webapp.service
+service_state: started
+service_enabled: true
+gunicorn_module: app:app

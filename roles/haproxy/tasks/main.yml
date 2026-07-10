@@ -1,0 +1,19 @@
+---
+- name: Install HAProxy
+  ansible.builtin.package:
+    name: haproxy
+    state: present
+
+- name: Deploy HAProxy configuration
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: "{{ lb_config_path }}"
+    mode: "0644"
+    validate: "haproxy -c -f %s"
+  notify: Restart HAProxy
+
+- name: Start and enable HAProxy
+  ansible.builtin.service:
+    name: haproxy
+    state: started
+    enabled: true

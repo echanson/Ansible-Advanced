@@ -1,0 +1,18 @@
+[Unit]
+Description={{ service_name }} — Flask via Gunicorn
+After=network.target
+
+[Service]
+User={{ app_user }}
+Group={{ app_group }}
+WorkingDirectory={{ app_root }}
+EnvironmentFile={{ app_root }}/.env
+ExecStart={{ venv_path }}/bin/gunicorn \
+  --bind {{ ansible_host }}:{{ flask_port }} \
+  --workers {{ gunicorn_workers }} \
+  --timeout {{ gunicorn_timeout }} \
+  {{ gunicorn_module }}
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

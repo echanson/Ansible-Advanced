@@ -1,0 +1,9 @@
+---
+flask_env: production
+flask_debug: false
+flask_app_module: app
+
+system_packages:
+  - python3-devel
+  - gcc
+  - mysql-devel

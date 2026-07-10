@@ -1,0 +1,7 @@
+---
+- name: Fix application permissions
+  ansible.builtin.file:
+    path: "{{ app_git_dest }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    recurse: true

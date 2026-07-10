@@ -1,0 +1,17 @@
+---
+# Google Cloud Compute dynamic inventory
+plugin: google.cloud.gcp_compute
+projects:
+  - "{{ gcp_project_id }}"
+zones:
+  - "{{ gcp_zone | default('europe-west1-b') }}"
+filters:
+  - labels.project = {{ project_name | default('flask-webapp') }}
+keyed_groups:
+  - key: labels.ansible_role
+    prefix: ""
+hostnames:
+  - name
+compose:
+  ansible_host: networkInterfaces[0].accessConfigs[0].natIP | default(name)
+  ansible_user: ansible

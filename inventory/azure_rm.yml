@@ -1,0 +1,12 @@
+---
+# Azure dynamic inventory
+plugin: azure.azcollection.azure_rm
+include_vm_resource_groups:
+  - "{{ azure_resource_group | default('flask-webapp-rg') }}"
+keyed_groups:
+  - key: tags.ansible_role
+    prefix: ""
+hostnames:
+  - default_inventory_hostname
+compose:
+  ansible_user: "{{ azure_admin_username | default('azureuser') }}"

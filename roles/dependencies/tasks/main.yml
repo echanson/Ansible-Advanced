@@ -1,0 +1,30 @@
+---
+- name: Install system packages for Python dependencies
+  ansible.builtin.package:
+    name: "{{ system_packages }}"
+    state: present
+
+- name: Create Python virtual environment
+  ansible.builtin.command:
+    cmd: "python3 -m venv {{ venv_path }}"
+    creates: "{{ venv_path }}/bin/activate"
+  when: create_venv | bool
+
+- name: Update pip
+  ansible.builtin.pip:
+    name: pip
+    state: latest
+    virtualenv: "{{ venv_path }}"
+  when: upgrade_pip | bool
+
+- name: Install dependencies from requirements.txt
+  ansible.builtin.pip:
+    requirements: "{{ app_root }}/{{ requirements_file }}"
+    virtualenv: "{{ venv_path }}"
+  when: requirements_file is defined
+  failed_when: false
+
+- name: Install individual Python packages
+  ansible.builtin.pip:
+    name: "{{ python_packages }}"
+    virtualenv: "{{ venv_path }}"

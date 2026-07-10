@@ -1,0 +1,98 @@
+---
+# =============================================================================
+# Microsoft Azure — full distributed Flask pipeline
+# Usage:
+#   ansible-playbook clouds/azure/main.yml -i inventory/azure_rm.yml
+# Prerequisites: az login or AZURE_SUBSCRIPTION_ID / AZURE_CLIENT_ID / etc. variables
+# =============================================================================
+
+    - name: "[Azure] Verify resource group and credentials"
+        hosts: localhost
+        gather_facts: false
+        tags: [azure, provision]
+        vars:
+            cloud_provider: azure
+        tasks:
+            - name: Verify local SSH public key
+                ansible.builtin.stat:
+                path: "{{ lookup('env', 'HOME') }}/.ssh/id_rsa.pub"
+        register: _azure_ssh_key
+
+    - name: Require SSH key for Azure provisioning
+      ansible.builtin.assert:
+        that:
+          - _azure_ssh_key.stat.exists
+        fail_msg: "Generate an SSH key: ssh-keygen -t rsa -b 4096"
+
+    - name: Display Azure target
+      ansible.builtin.debug:
+        msg: "Azure deployment RG {{ azure_resource_group }} — {{ azure_location }}"
+
+    - name: "[Azure] Layer 7 — Deploy Servers (RG + VNet + VMs)"
+        hosts: localhost
+        gather_facts: false
+        tags: [azure, deploy_servers, provision]
+        vars:
+            cloud_provider: azure
+        roles:
+            - role: provision_vms
+
+    - name: "[Azure] Create Network Security Group and rules"
+        hosts: localhost
+        gather_facts: false
+        tags: [azure, deploy_servers, provision]
+        tasks:
+            - name: Create NSG
+                azure.azcollection.azure_rm_securitygroup:
+                    resource_group: "{{ azure_resource_group }}"
+                    name: "{{ project_name }}-nsg"
+                    location: "{{ azure_location }}"
+                    rules:
+                        - name: SSH
+                            protocol: Tcp
+                            destination_port_range: 22
+                            access: Allow
+                            priority: 100
+                            direction: Inbound
+                        - name: HTTP
+                            protocol: Tcp
+                            destination_port_range: 80
+                            access: Allow
+                            priority: 110
+                            direction: Inbound
+                        - name: Flask
+                            protocol: Tcp
+                            destination_port_range: "{{ flask_port }}"
+                            access: Allow
+                            priority: 120
+                            direction: Inbound
+                    state: present
+
+    - name: "[Azure] Refresh dynamic inventory Azure RM"
+        hosts: localhost
+        gather_facts: false
+        tags: [azure, deploy_servers, provision]
+        tasks:
+            - name: Reload azure_rm inventory
+                ansible.builtin.meta: refresh_inventory
+
+    - name: "[Azure] Wait for SSH availability on instances"
+        hosts: web_servers:load_balancer:database_servers
+        gather_facts: false
+        tags: [azure, deploy_servers, provision]
+        vars:
+            ansible_user: "{{ azure_admin_username }}"
+        tasks:
+            - name: Wait for SSH port
+                ansible.builtin.wait_for:
+                host: "{{ ansible_host }}"
+                port: 22
+                delay: 20
+                timeout: 420
+                state: started
+
+    - name: Gather facts
+        ansible.builtin.setup:
+
+    - name: "[Azure] Shared application layers"
+        ansible.builtin.import_playbook: ../common/application-plays.yml

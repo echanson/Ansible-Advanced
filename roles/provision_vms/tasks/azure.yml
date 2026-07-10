@@ -1,0 +1,86 @@
+---
+- name: Create Azure resource group
+  azure.azcollection.azure_rm_resourcegroup:
+    name: "{{ azure_resource_group }}"
+    location: "{{ azure_location }}"
+    state: present
+
+- name: Create Azure virtual network
+  azure.azcollection.azure_rm_virtualnetwork:
+    resource_group: "{{ azure_resource_group }}"
+    name: "{{ project_name }}-vnet"
+    address_prefixes: 10.0.0.0/16
+    location: "{{ azure_location }}"
+
+- name: Create Azure subnet
+  azure.azcollection.azure_rm_subnet:
+    resource_group: "{{ azure_resource_group }}"
+    name: "{{ project_name }}-subnet"
+    address_prefix: 10.0.1.0/24
+    virtual_network: "{{ project_name }}-vnet"
+
+- name: Provision Azure web instances
+  azure.azcollection.azure_rm_virtualmachine:
+    resource_group: "{{ azure_resource_group }}"
+    name: "{{ project_name }}-web-{{ '%02d' | format(item) }}"
+    vm_size: "{{ azure_vm_size }}"
+    admin_username: "{{ azure_admin_username }}"
+    ssh_password_enabled: false
+    ssh_public_keys:
+      - path: "/home/{{ azure_admin_username }}/.ssh/authorized_keys"
+        key_data: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_rsa.pub', errors='ignore') | default('') }}"
+    network_interface_names:
+      - "{{ project_name }}-web-{{ '%02d' | format(item) }}-nic"
+    image:
+      publisher: "{{ azure_image_publisher }}"
+      offer: "{{ azure_image_offer }}"
+      sku: "{{ azure_image_sku }}"
+      version: "{{ azure_image_version }}"
+    tags:
+      Project: "{{ project_name }}"
+      ansible_role: web_servers
+    state: present
+  loop: "{{ range(1, web_server_count | default(aws_web_count) + 1) | list }}"
+  when: lookup('file', lookup('env', 'HOME') + '/.ssh/id_rsa.pub', errors='ignore') | default('') | length > 0
+
+- name: Provision Azure load balancer instance
+  azure.azcollection.azure_rm_virtualmachine:
+    resource_group: "{{ azure_resource_group }}"
+    name: "{{ project_name }}-lb-01"
+    vm_size: "{{ azure_vm_size }}"
+    admin_username: "{{ azure_admin_username }}"
+    ssh_password_enabled: false
+    ssh_public_keys:
+      - path: "/home/{{ azure_admin_username }}/.ssh/authorized_keys"
+        key_data: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_rsa.pub', errors='ignore') | default('') }}"
+    image:
+      publisher: "{{ azure_image_publisher }}"
+      offer: "{{ azure_image_offer }}"
+      sku: "{{ azure_image_sku }}"
+      version: "{{ azure_image_version }}"
+    tags:
+      Project: "{{ project_name }}"
+      ansible_role: load_balancer
+    state: present
+  when: lookup('file', lookup('env', 'HOME') + '/.ssh/id_rsa.pub', errors='ignore') | default('') | length > 0
+
+- name: Provision Azure database instance
+  azure.azcollection.azure_rm_virtualmachine:
+    resource_group: "{{ azure_resource_group }}"
+    name: "{{ project_name }}-db-01"
+    vm_size: "{{ azure_vm_size }}"
+    admin_username: "{{ azure_admin_username }}"
+    ssh_password_enabled: false
+    ssh_public_keys:
+      - path: "/home/{{ azure_admin_username }}/.ssh/authorized_keys"
+        key_data: "{{ lookup('file', lookup('env', 'HOME') + '/.ssh/id_rsa.pub', errors='ignore') | default('') }}"
+    image:
+      publisher: "{{ azure_image_publisher }}"
+      offer: "{{ azure_image_offer }}"
+      sku: "{{ azure_image_sku }}"
+      version: "{{ azure_image_version }}"
+    tags:
+      Project: "{{ project_name }}"
+      ansible_role: database_servers
+    state: present
+  when: lookup('file', lookup('env', 'HOME') + '/.ssh/id_rsa.pub', errors='ignore') | default('') | length > 0

@@ -1,0 +1,33 @@
+---
+- name: Install MySQL server
+  ansible.builtin.package:
+    name: "{{ mysql_packages }}"
+    state: present
+
+- name: Start and enable MySQL
+  ansible.builtin.service:
+    name: "{{ mysql_service }}"
+    state: started
+    enabled: true
+
+- name: Allow remote MySQL connections
+  ansible.builtin.lineinfile:
+    path: "{{ mysql_config_file }}"
+    regexp: '^bind-address'
+    line: "bind-address = {{ mysql_bind_address }}"
+    create: true
+  notify: Restart MySQL
+
+- name: Create application database
+  community.mysql.mysql_db:
+    name: "{{ mysql_database }}"
+    state: present
+    encoding: utf8mb4
+
+- name: Create application MySQL user
+  community.mysql.mysql_user:
+    name: "{{ mysql_user }}"
+    password: "{{ mysql_password }}"
+    priv: "{{ mysql_database }}.*:ALL"
+    host: "%"
+    state: present

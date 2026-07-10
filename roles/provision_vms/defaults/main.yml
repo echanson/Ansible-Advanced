@@ -1,0 +1,26 @@
+---
+cloud_provider: aws
+aws_region: eu-west-1
+aws_key_name: ansible-key
+aws_security_group: flask-webapp-sg
+aws_subnet_id: ""
+aws_web_count: 3
+
+aws_instance_profiles:
+  web:
+    instance_type: t3.micro
+    ansible_role: web_servers
+    count: 3
+  lb:
+    instance_type: t3.micro
+    ansible_role: load_balancer
+    count: 1
+  db:
+    instance_type: t3.small
+    ansible_role: database_servers
+    count: 1
+
+gcp_network: default
+gcp_machine_type: e2-micro
+
+azure_admin_username: azureuser

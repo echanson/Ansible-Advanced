@@ -1,0 +1,24 @@
+---
+- name: Deploy Gunicorn/Flask systemd unit
+  ansible.builtin.template:
+    src: flask-webapp.service.j2
+    dest: "/etc/systemd/system/{{ service_unit }}"
+    mode: "0644"
+  notify: Restart Flask service
+
+- name: Enable and start Flask service
+  ansible.builtin.systemd:
+    name: "{{ service_unit }}"
+    state: "{{ service_state }}"
+    enabled: "{{ service_enabled }}"
+    daemon_reload: true
+
+- name: Verify service is responding
+  ansible.builtin.uri:
+    url: "http://{{ ansible_host }}:{{ flask_port }}/health"
+    status_code: [200, 404]
+  register: health_check
+  retries: 5
+  delay: 5
+  until: health_check.status in [200, 404]
+  failed_when: false

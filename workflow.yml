@@ -1,0 +1,70 @@
+---
+# Workflow Ansible Automation Platform
+# Maps to the 7 logical layers in the architecture diagram
+
+workflow_job_template:
+  name: Deploy Flask Web Application
+  description: >
+    Distributed pipeline: cloud provisioning, Flask + MySQL,
+    HTTP load balancing, and email notification.
+  organization: Default
+  allow_simultaneous: false
+
+  notification_templates:
+    started:
+      - Notification Email
+    success:
+      - Notification Email
+    error:
+      - Notification Email
+
+  extra_vars:
+    cloud_provider: "{{ cloud_provider | default('aws') }}"
+    project_name: flask-webapp
+
+  nodes:
+    - identifier: deploy_servers
+      unified_job_template: Deploy Servers
+      inventory: Flask Web Application
+      extra_vars:
+        cloud_provider: "{{ cloud_provider }}"
+      related:
+        success_nodes:
+          - identifier: install_dependencies
+
+    - identifier: install_dependencies
+      unified_job_template: Install Dependencies
+      inventory: Flask Web Application
+      limit: web_servers
+      related:
+        success_nodes:
+          - identifier: install_application
+
+    - identifier: install_application
+      unified_job_template: Install Application
+      inventory: Flask Web Application
+      limit: web_servers:database_servers
+      related:
+        success_nodes:
+          - identifier: download_app_source
+
+    - identifier: download_app_source
+      unified_job_template: Download App Source Code
+      inventory: Flask Web Application
+      limit: web_servers
+      related:
+        success_nodes:
+          - identifier: run_services
+
+    - identifier: run_services
+      unified_job_template: Run Services
+      inventory: Flask Web Application
+      limit: web_servers
+      related:
+        success_nodes:
+          - identifier: configure_load_balancing
+
+    - identifier: configure_load_balancing
+      unified_job_template: Configure Load Balancing
+      inventory: Flask Web Application
+      limit: load_balancer

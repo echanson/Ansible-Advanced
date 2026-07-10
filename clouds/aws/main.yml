@@ -1,0 +1,62 @@
+---
+# =============================================================================
+# AWS — full distributed Flask pipeline
+# Usage:
+#   ansible-playbook clouds/aws/main.yml -i inventory/aws_ec2.yml
+# Prerequisites: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, aws_key_name configured
+# =============================================================================
+
+    - name: "[AWS] Verify credentials and region"
+        hosts: localhost
+        gather_facts: false
+        tags: [aws, provision]
+        vars:
+            cloud_provider: aws
+        tasks:
+            - name: Verify AWS credentials (STS)
+                ansible.builtin.command: aws sts get-caller-identity
+                register: _aws_identity
+                changed_when: false
+                failed_when: _aws_identity.rc != 0
+
+            - name: Display target AWS account
+                ansible.builtin.debug:
+                    msg: "AWS deployment region {{ aws_region }} — project {{ project_name }}"
+
+    - name: "[AWS] Layer 7 — Deploy Servers (Security Group + EC2)"
+        hosts: localhost
+        gather_facts: false
+        tags: [aws, deploy_servers, provision]
+        vars:
+            cloud_provider: aws
+        roles:
+            - role: provision_vms
+
+    - name: "[AWS] Refresh dynamic inventory EC2"
+        hosts: localhost
+        gather_facts: false
+        tags: [aws, deploy_servers, provision]
+        tasks:
+            - name: Reload aws_ec2 inventory
+                ansible.builtin.meta: refresh_inventory
+
+    - name: "[AWS] Wait for SSH availability on instances"
+        hosts: web_servers:load_balancer:database_servers
+        gather_facts: false
+        tags: [aws, deploy_servers, provision]
+        vars:
+            ansible_user: ec2-user
+        tasks:
+            - name: Wait for SSH port
+                ansible.builtin.wait_for:
+                    host: "{{ ansible_host }}"
+                    port: 22
+                    delay: 10
+                    timeout: 300
+                    state: started
+
+            - name: Gather facts
+                ansible.builtin.setup:
+
+    - name: "[AWS] Shared application layers"
+        ansible.builtin.import_playbook: ../common/application-plays.yml

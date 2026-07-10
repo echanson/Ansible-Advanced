@@ -1,0 +1,6 @@
+---
+- name: Notification Email
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - notification

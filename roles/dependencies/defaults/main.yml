@@ -1,0 +1,16 @@
+---
+python_packages:
+  - flask>=3.0
+  - gunicorn>=21.0
+  - mysqlclient>=2.2
+  - python-dotenv>=1.0
+
+create_venv: true
+venv_path: "{{ app_root }}/venv"
+upgrade_pip: true
+requirements_file: requirements.txt
+
+system_packages:
+  - python3-devel
+  - gcc
+  - mysql-devel

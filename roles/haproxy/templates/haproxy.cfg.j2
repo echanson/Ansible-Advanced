@@ -1,0 +1,24 @@
+global
+    log /dev/log local0
+    maxconn 4096
+    daemon
+
+defaults
+    log     global
+    mode    http
+    option  httplog
+    option  dontlognull
+    timeout connect 5s
+    timeout client  30s
+    timeout server  30s
+
+frontend http_front
+    bind *:{{ lb_listen_port }}
+    default_backend flask_backends
+
+backend flask_backends
+    balance {{ lb_algorithm }}
+    option httpchk GET {{ lb_health_check_path }}
+{% for host in groups['web_servers'] %}
+    server {{ host }} {{ hostvars[host]['ansible_host'] }}:{{ lb_backend_port }} check
+{% endfor %}

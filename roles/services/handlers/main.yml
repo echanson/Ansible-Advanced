@@ -1,0 +1,6 @@
+---
+- name: Restart Flask service
+  ansible.builtin.systemd:
+    name: "{{ service_unit }}"
+    state: restarted
+    daemon_reload: true

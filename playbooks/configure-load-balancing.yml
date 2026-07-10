@@ -1,0 +1,6 @@
+---
+- name: Configure Load Balancing
+  hosts: load_balancer
+  become: true
+  roles:
+    - haproxy

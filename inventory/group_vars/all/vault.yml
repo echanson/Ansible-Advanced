@@ -1,0 +1,16 @@
+---
+# Secrets — left in plain text for the exercise (pedagogical visibility)
+# In production: ansible-vault encrypt inventory/group_vars/all/vault.yml
+
+vault_mysql_root_password: "vaultMySQLRootPassword"
+vault_mysql_app_password: "vaultMySQLAppPassword"
+vault_flask_secret_key: "vaultFlaskSecretKey"
+vault_smtp_password: "vaultSMTPPassword"
+vault_git_token: "vaultGitToken"  # optional — GitHub token for private repositories
+
+# References for roles (do not rename)
+mysql_root_password: "{{ vault_mysql_root_password }}"
+mysql_password: "{{ vault_mysql_app_password }}"
+flask_secret_key: "{{ vault_flask_secret_key }}"
+smtp_password: "{{ vault_smtp_password }}"
+git_token: "{{ vault_git_token }}"

@@ -1,0 +1,6 @@
+---
+- name: Download App Source Code
+  hosts: web_servers
+  become: true
+  roles:
+    - git_source

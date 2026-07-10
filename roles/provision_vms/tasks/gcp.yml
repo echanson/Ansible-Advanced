@@ -1,0 +1,73 @@
+---
+- name: Provision GCP web instances
+  google.cloud.gcp_compute_instance:
+    name: "{{ project_name }}-web-{{ '%02d' | format(item) }}"
+    machine_type: "{{ gcp_machine_type }}"
+    zone: "{{ gcp_zone }}"
+    project: "{{ gcp_project_id }}"
+    labels:
+      project: "{{ project_name }}"
+      ansible_role: web_servers
+    disks:
+      - auto_delete: true
+        boot: true
+        initialize_params:
+          source_image: "projects/{{ gcp_image_project }}/global/images/family/{{ gcp_image_family }}"
+    network_interfaces:
+      - network: "{{ gcp_network | default({'selfLink': 'global/networks/default'}) }}"
+        access_configs:
+          - name: External NAT
+            type: ONE_TO_ONE_NAT
+        subnetwork: "{{ gcp_subnetwork | default(omit) }}"
+    tags:
+      - "{{ project_name }}"
+    state: present
+  loop: "{{ range(1, web_server_count | default(aws_web_count) + 1) | list }}"
+
+- name: Provision GCP load balancer instance
+  google.cloud.gcp_compute_instance:
+    name: "{{ project_name }}-lb-01"
+    machine_type: "{{ gcp_machine_type }}"
+    zone: "{{ gcp_zone }}"
+    project: "{{ gcp_project_id }}"
+    labels:
+      project: "{{ project_name }}"
+      ansible_role: load_balancer
+    disks:
+      - auto_delete: true
+        boot: true
+        initialize_params:
+          source_image: "projects/{{ gcp_image_project }}/global/images/family/{{ gcp_image_family }}"
+    network_interfaces:
+      - network: "{{ gcp_network | default({'selfLink': 'global/networks/default'}) }}"
+        access_configs:
+          - name: External NAT
+            type: ONE_TO_ONE_NAT
+        subnetwork: "{{ gcp_subnetwork | default(omit) }}"
+    tags:
+      - "{{ project_name }}"
+    state: present
+
+- name: Provision GCP database instance
+  google.cloud.gcp_compute_instance:
+    name: "{{ project_name }}-db-01"
+    machine_type: "{{ gcp_machine_type_db | default(gcp_machine_type) }}"
+    zone: "{{ gcp_zone }}"
+    project: "{{ gcp_project_id }}"
+    labels:
+      project: "{{ project_name }}"
+      ansible_role: database_servers
+    disks:
+      - auto_delete: true
+        boot: true
+        initialize_params:
+          source_image: "projects/{{ gcp_image_project }}/global/images/family/{{ gcp_image_family }}"
+    network_interfaces:
+      - network: "{{ gcp_network | default({'selfLink': 'global/networks/default'}) }}"
+        access_configs:
+          - name: External NAT
+            type: ONE_TO_ONE_NAT
+        subnetwork: "{{ gcp_subnetwork | default(omit) }}"
+    tags:
+      - "{{ project_name }}"
+    state: present

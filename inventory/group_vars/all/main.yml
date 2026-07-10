@@ -1,0 +1,68 @@
+---
+# =============================================================================
+# SHARED variables — all clouds
+# Cloud-specific AWS / GCP / Azure variables are in:
+#   aws.yml | gcp.yml | azure.yml (same folder)
+# =============================================================================
+
+project_name: flask-webapp
+
+# ── Flask application ──────────────────────────────────────────────────────
+app_name: flask-webapp
+app_user: flaskapp
+app_group: flaskapp
+app_root: /opt/flask-webapp
+flask_port: 5000
+gunicorn_workers: 2
+gunicorn_timeout: 120
+
+# ── GitHub — replace with your repository ─────────────────────────────────────
+app_git_repo: "https://github.com/echanson/flask-webapp.git"
+app_git_version: main
+app_git_dest: "{{ app_root }}"
+
+# ── MySQL ──────────────────────────────────────────────────────────────────
+mysql_database: flask_webapp
+mysql_user: flask_user
+mysql_bind_address: "0.0.0.0"
+mysql_port: 3306
+
+# ── HAProxy ────────────────────────────────────────────────────────────────
+lb_listen_port: 80
+lb_backend_port: "{{ flask_port }}"
+lb_algorithm: roundrobin
+lb_health_check_path: /health
+
+# ── Email notification ─────────────────────────────────────────────────────
+notification_enabled: true
+smtp_host: smtp.example.com
+smtp_port: 587
+smtp_use_tls: true
+smtp_sender: ansible-controller@example.com
+smtp_recipients:
+  - devops-team@example.com
+
+# ── Cluster (3 web servers — exercise diagram) ─────────────────────────────
+web_server_count: 3
+
+# ── System packages ────────────────────────────────────────────────────────
+base_packages:
+  - git
+  - python3
+  - python3-pip
+  - firewalld
+
+firewall_ports:
+  - 22
+  - 80
+  - "{{ flask_port }}"
+
+python_packages:
+  - flask>=3.0
+  - gunicorn>=21.0
+  - mysqlclient>=2.2
+  - python-dotenv>=1.0
+
+create_venv: true
+venv_path: "{{ app_root }}/venv"
+upgrade_pip: true
